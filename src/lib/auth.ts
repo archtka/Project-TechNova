@@ -82,13 +82,20 @@ export function verifySessionToken(token: string): SessionPayload | null {
   }
 }
 
+function isSecureCookie(): boolean {
+  return (
+    process.env.NODE_ENV === "production" &&
+    (process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ?? false)
+  );
+}
+
 export async function setSessionCookie(userId: number, role: string) {
   const token = createSessionToken(userId, role);
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
@@ -99,7 +106,7 @@ export async function clearSessionCookie() {
   cookieStore.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureCookie(),
     path: "/",
     maxAge: 0,
   });

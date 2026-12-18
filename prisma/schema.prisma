@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("citizen") // "citizen" | "admin"
+  avatarUrl    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  reports      Report[]
+  messages     Message[]
+}
+
+model Report {
+  id           Int       @id @default(autoincrement())
+  ticketCode   String    @unique
+  userId       Int
+  reporterName String
+  address      String
+  district     String    // Kecamatan
+  subDistrict  String    // Kelurahan
+  city         String    // Kota
+  damageType   String    // "lubang" | "retak" | "amblas" | "lainnya"
+  description  String
+  imageUrl     String?
+  status       String    @default("pending") // "pending" | "in_progress" | "resolved" | "rejected"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages     Message[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Message {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  reportId   Int?
+  senderName String
+  senderRole String    @default("admin") // "admin" | "citizen"
+  subject    String
+  body       String
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  report     Report?   @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([reportId])
+}
